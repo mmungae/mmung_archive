@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>자캐 커뮤니티 역극 아카이빙</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for PNG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Pretendard & Noto Serif KR -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+    }
+    .font-serif-kr {
+      font-family: 'Noto Serif KR', serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 말풍선 꼬리 스타일 */
+    .bubble-right {
+      position: relative;
+      border-radius: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .bubble-right::after {
+      content: '';
+      position: absolute;
+      right: -10px;
+      top: 24px;
+      border-width: 7px 0 7px 11px;
+      border-style: solid;
+      border-color: transparent transparent transparent var(--bubble-bg, #ffffff);
+    }
+
+    .bubble-left {
+      position: relative;
+      border-radius: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .bubble-left::after {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 24px;
+      border-width: 7px 11px 7px 0;
+      border-style: solid;
+      border-color: transparent var(--bubble-bg, #ffffff) transparent transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 바 -->
+  <header class="bg-white border-b border-gray-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-stone-800 text-amber-50 flex items-center justify-center font-bold text-lg shadow-sm">
+        ✒️
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-gray-900 tracking-tight">역극 아카이빙</h1>
+        <p class="text-xs text-gray-500 hidden sm:block">에피소드별 역극 로그를 정리하고 이미지로 저장하세요</p>
+      </div>
+    </div>
+    <div class="text-xs text-stone-500 bg-stone-100 px-3 py-1.5 rounded-lg font-medium">
+      자동 저장 활성화됨
+    </div>
+  </header>
+
+  <!-- 메인 2단 분할 레이아웃 -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 좌측: 에피소드 목록 + 설정 및 로그 입력 패널 (5칸) -->
+    <section class="lg:col-span-5 flex flex-col gap-4 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-200">
+      
+      <!-- 0. 아카이빙된 역극 목록 (토글) -->
+      <details id="archiveDrawer" class="group border border-stone-300 rounded-xl bg-stone-50/80 open:bg-white transition" open>
+        <summary class="px-4 py-3 text-sm font-bold text-stone-800 cursor-pointer select-none flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            📚 아카이빙된 역극 목록
+            <span id="episodeCountBadge" class="text-xs font-semibold bg-stone-800 text-white px-2 py-0.5 rounded-full">1</span>
+          </span>
+          <span class="text-xs text-stone-400 group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+
+        <div class="p-3.5 pt-2 border-t border-gray-100 flex flex-col gap-2.5">
+          <!-- 상단 액션 버튼 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="createNewEpisode()" class="px-3 py-1.5 text-xs font-semibold bg-stone-800 hover:bg-stone-900 text-white rounded-lg transition flex items-center gap-1">
+              <span>+ 새 역극 추가</span>
+            </button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="exportAllBackup()" class="px-2.5 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg transition" title="모든 역극 목록을 JSON 파일로 백업">
+                백업 저장
+              </button>
+              <label class="px-2.5 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg transition cursor-pointer" title="백업한 JSON 파일 불러오기">
+                불러오기
+                <input type="file" accept=".json" onchange="importAllBackup(event)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- 에피소드 리스트 -->
+          <div id="episodeList" class="max-h-52 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+      </details>
+
+      <!-- 1. 현재 역극 제목 및 메타 정보 (접이식) -->
+      <details class="group border border-gray-200 rounded-xl bg-gray-50/70 open:bg-white transition" open>
+        <summary class="px-4 py-3 text-sm font-semibold text-gray-800 cursor-pointer select-none flex items-center justify-between">
+          <span class="flex items-center gap-2">📑 역극 제목 및 메타 정보</span>
+          <span class="text-xs text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div class="p-4 pt-2 border-t border-gray-100 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium text-gray-600">미리보기 상단 헤더 표시</label>
+            <input type="checkbox" id="showHeader" checked onchange="handleFormChange()" class="w-4 h-4 accent-stone-800 rounded cursor-pointer">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">에피소드 제목</label>
+              <input type="text" id="rpTitle" oninput="handleFormChange()" placeholder="예: 1장. 첫 만남" class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">일시 / 장소 / 페어명</label>
+              <input type="text" id="rpMeta" oninput="handleFormChange()" placeholder="예: 2026.10.24 · 중앙 광장" class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. 캐릭터 A / B 프로필 설정 -->
+      <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">🎭 캐릭터 인장 & 이름 설정</h2>
+          <button onclick="swapCharacters()" class="px-2.5 py-1 text-xs font-medium bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-lg shadow-xs transition flex items-center gap-1" title="A와 B의 위치 및 설정 맞바꾸기">
+            ⇄ 좌우 반전
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 캐릭터 B (왼쪽 배치) -->
+          <div class="bg-white p-3 rounded-xl border border-gray-200 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">왼쪽 (B)</span>
+              <div id="thumbB" class="w-7 h-7 rounded-full bg-stone-200 overflow-hidden flex items-center justify-center text-xs font-bold text-stone-600 border border-gray-300">B</div>
+            </div>
+            <input type="text" id="nameB" oninput="handleFormChange()" placeholder="캐릭터 B 이름" class="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            <input type="text" id="urlB" oninput="handleUrlInput('B')" placeholder="인장 이미지 URL 붙여넣기" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            <label class="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium rounded-lg text-center cursor-pointer transition">
+              📁 내 PC에서 인장 업로드
+              <input type="file" accept="image/*" onchange="handleFileUpload(event, 'B')" class="hidden">
+            </label>
+          </div>
+
+          <!-- 캐릭터 A (오른쪽 배치) -->
+          <div class="bg-white p-3 rounded-xl border border-gray-200 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">오른쪽 (A)</span>
+              <div id="thumbA" class="w-7 h-7 rounded-full bg-stone-200 overflow-hidden flex items-center justify-center text-xs font-bold text-stone-600 border border-gray-300">A</div>
+            </div>
+            <input type="text" id="nameA" oninput="handleFormChange()" placeholder="캐릭터 A 이름" class="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            <input type="text" id="urlA" oninput="handleUrlInput('A')" placeholder="인장 이미지 URL 붙여넣기" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-stone-700">
+            <label class="w-full py-1.5 px-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium rounded-lg text-center cursor-pointer transition">
+              📁 내 PC에서 인장 업로드
+              <input type="file" accept="image/*" onchange="handleFileUpload(event, 'A')" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 테마 & 색상 커스텀 -->
+      <div class="border border-gray-200 rounded-xl p-3.5 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+            <span>배경색</span>
+            <input type="color" id="bgColor" value="#f6f3eb" oninput="handleFormChange()" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+            <span>말풍선</span>
+            <input type="color" id="bubbleColor" value="#ffffff" oninput="handleFormChange()" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+            <span>글자색</span>
+            <input type="color" id="textColor" value="#2d2a26" oninput="handleFormChange()" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="fontStyle" onchange="handleFormChange()" class="text-xs border border-gray-300 rounded-lg px-2 py-1.5 bg-white text-gray-700 focus:outline-none">
+            <option value="sans">고딕체 (기본/현대물)</option>
+            <option value="serif">명조체 (소설/판타지)</option>
+          </select>
+          <label class="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+            <input type="checkbox" id="showNameTag" checked onchange="handleFormChange()" class="accent-stone-800 rounded">
+            <span>이름표</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. 역극 텍스트 입력창 -->
+      <div class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-gray-800">✍️ 역극 로그 입력</label>
+          <div class="flex flex-wrap items-center gap-1">
+            <button onclick="insertPrefix('A: ')" class="px-2 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition">+ A 대사</button>
+            <button onclick="insertPrefix('B: ')" class="px-2 py-1 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg transition">+ B 대사</button>
+            <button onclick="insertPrefix('지문: ')" class="px-2 py-1 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg transition">+ 지문</button>
+            <button onclick="clearLog()" class="px-2 py-1 text-xs text-red-500 hover:text-red-700 underline ml-1">비우기</button>
+          </div>
+        </div>
+
+        <textarea id="logInput" rows="13" oninput="handleFormChange()" placeholder="여기에 역극 내용을 붙여넣으세요!&#10;&#10;사용법:&#10;A: 오른쪽 캐릭터의 대사입니다.&#10;B: 왼쪽 캐릭터의 대사입니다.&#10;지문: 두 사람 사이에 침묵이 흘렀다." class="w-full p-3.5 text-sm leading-relaxed border border-gray-300 rounded-xl focus:outline-none focus:border-stone-800 focus:ring-2 focus:ring-stone-800/10 resize-y font-mono"></textarea>
+
+        <div class="bg-stone-50 border border-stone-200/80 rounded-xl p-3 text-xs text-stone-600 leading-relaxed">
+          <p class="font-semibold text-stone-800 mb-1">📌 자동 인식 문법 안내</p>
+          <ul class="list-disc list-inside space-y-0.5">
+            <li><code class="bg-white px-1 py-0.5 rounded border">A: 대사</code> 또는 <code class="bg-white px-1 py-0.5 rounded border">캐릭터A이름: 대사</code> → <strong>오른쪽</strong> 말풍선</li>
+            <li><code class="bg-white px-1 py-0.5 rounded border">B: 대사</code> 또는 <code class="bg-white px-1 py-0.5 rounded border">캐릭터B이름: 대사</code> → <strong>왼쪽</strong> 말풍선</li>
+            <li><code class="bg-white px-1 py-0.5 rounded border">지문: 내용</code> 또는 콜론(:) 없는 일반 문장 → <strong>서술(지문) 블록</strong></li>
+          </ul>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 우측: 실시간 미리보기 및 이미지 저장 패널 (7칸) -->
+    <section class="lg:col-span-7 flex flex-col gap-4 sticky top-20">
+      
+      <!-- 내보내기 툴바 -->
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-sm font-bold text-gray-800">실시간 미리보기</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadPngImage()" id="pngBtn" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl transition flex items-center gap-1.5">
+            <span>🖼️ 이미지(PNG) 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 미리보기 캔버스 컨테이너 -->
+      <div class="rounded-2xl shadow-sm border border-gray-200 overflow-hidden bg-white">
+        <div id="previewWrapper" class="w-full min-h-[560px] max-h-[78vh] overflow-y-auto transition-colors duration-200 p-5 sm:p-9" style="background-color: #f6f3eb;">
+          <div id="previewContent" class="max-w-[780px] mx-auto flex flex-col gap-5">
+            <!-- JS로 렌더링됨 -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 토스트 알림창 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 opacity-0 pointer-events-none transition-all duration-300 z-50 translate-y-2">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">저장되었습니다!</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mmung_rp_archive_episodes_v1';
+    const ACTIVE_ID_KEY = 'mmung_rp_archive_active_id_v1';
+
+    let episodes = [];
+    let activeEpisodeId = null;
+
+    // 현재 편집 중인 인장 데이터
+    let avatarA = '';
+    let avatarB = '';
+
+    const SAMPLE_LOG = `지문: 눅눅한 빗소리가 녹슨 철문을 두드렸다. 방과 후의 구교사 옥상은 언제나처럼 인기척 없이 고요했다.
+
+A: 또 우산 안 챙겼지. 비 다 맞고 여기까지 올라온 거야?
+지문: 난간에 기대어 서 있던 유진이 한숨을 내쉬며 젖은 앞머리를 쓸어 넘겼다. 주머니에서 구겨진 손수건을 꺼내 건네는 손길이 무심한 듯 다정했다.
+
+B: 일기예보에는 맑음이라고 했단 말이야. 억울하다고.
+B: ...고마워. 매번 신세만 지네.
+
+지문: 서하는 멋쩍게 웃으며 손수건을 받아 들었다. 두 사람 사이로 차가운 가을바람이 불어왔지만, 이상하게도 춥지는 않았다.
+
+A: 신세는 무슨. 다음엔 매점에서 빵이나 하나 사 주든가.`;
+
+    function createDefaultEpisode(overrides = {}) {
+      return {
+        id: 'ep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        rpTitle: '구교사 옥상, 비 내리는 오후',
+        rpMeta: '10월 24일 · 구교사 옥상 · 유진 × 서하',
+        showHeader: true,
+        nameA: '유진',
+        nameB: '서하',
+        urlA: '',
+        urlB: '',
+        avatarA: '',
+        avatarB: '',
+        bgColor: '#f6f3eb',
+        bubbleColor: '#ffffff',
+        textColor: '#2d2a26',
+        fontStyle: 'sans',
+        showNameTag: true,
+        logInput: SAMPLE_LOG,
+        updatedAt: Date.now(),
+        ...overrides
+      };
+    }
+
+    // 초기 로드
+    window.onload = function () {
+      loadFromStorage();
+      renderEpisodeList();
+      loadEpisodeToForm(activeEpisodeId);
+    };
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            episodes = parsed;
+          }
+        }
+      } catch (e) {
+        console.error('로컬 스토리지 불러오기 오류:', e);
+      }
+
+      if (episodes.length === 0) {
+        const initial = createDefaultEpisode();
+        episodes = [initial];
+        activeEpisodeId = initial.id;
+        saveToStorage();
+      } else {
+        const savedActive = localStorage.getItem(ACTIVE_ID_KEY);
+        const exists = episodes.some(ep => ep.id === savedActive);
+        activeEpisodeId = exists ? savedActive : episodes[0].id;
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(episodes));
+        if (activeEpisodeId) {
+          localStorage.setItem(ACTIVE_ID_KEY, activeEpisodeId);
+        }
+      } catch (e) {
+        console.error('로컬 스토리지 저장 오류:', e);
+        showToast('저장 공간이 부족합니다. 고화질 인장 대신 외부 URL을 사용해 보세요.', '⚠️');
+      }
+    }
+
+    // 폼 데이터를 현재 에피소드에 반영
+    function syncFormToActiveEpisode() {
+      const ep = episodes.find(item => item.id === activeEpisodeId);
+      if (!ep) return;
+
+      ep.rpTitle = document.getElementById('rpTitle').value;
+      ep.rpMeta = document.getElementById('rpMeta').value;
+      ep.showHeader = document.getElementById('showHeader').checked;
+      ep.nameA = document.getElementById('nameA').value;
+      ep.nameB = document.getElementById('nameB').value;
+      ep.urlA = document.getElementById('urlA').value;
+      ep.urlB = document.getElementById('urlB').value;
+      ep.avatarA = avatarA;
+      ep.avatarB = avatarB;
+      ep.bgColor = document.getElementById('bgColor').value;
+      ep.bubbleColor = document.getElementById('bubbleColor').value;
+      ep.textColor = document.getElementById('textColor').value;
+      ep.fontStyle = document.getElementById('fontStyle').value;
+      ep.showNameTag = document.getElementById('showNameTag').checked;
+      ep.logInput = document.getElementById('logInput').value;
+      ep.updatedAt = Date.now();
+
+      saveToStorage();
+      renderEpisodeList();
+    }
+
+    // 에피소드 데이터를 폼에 채우기
+    function loadEpisodeToForm(id) {
+      const ep = episodes.find(item => item.id === id);
+      if (!ep) return;
+
+      activeEpisodeId = ep.id;
+      localStorage.setItem(ACTIVE_ID_KEY, activeEpisodeId);
+
+      document.getElementById('rpTitle').value = ep.rpTitle || '';
+      document.getElementById('rpMeta').value = ep.rpMeta || '';
+      document.getElementById('showHeader').checked = ep.showHeader !== false;
+      document.getElementById('nameA').value = ep.nameA || '';
+      document.getElementById('nameB').value = ep.nameB || '';
+      document.getElementById('urlA').value = ep.urlA || '';
+      document.getElementById('urlB').value = ep.urlB || '';
+      avatarA = ep.avatarA || '';
+      avatarB = ep.avatarB || '';
+      document.getElementById('bgColor').value = ep.bgColor || '#f6f3eb';
+      document.getElementById('bubbleColor').value = ep.bubbleColor || '#ffffff';
+      document.getElementById('textColor').value = ep.textColor || '#2d2a26';
+      document.getElementById('fontStyle').value = ep.fontStyle || 'sans';
+      document.getElementById('showNameTag').checked = ep.showNameTag !== false;
+      document.getElementById('logInput').value = ep.logInput || '';
+
+      renderEpisodeList();
+      renderPreview();
+    }
+
+    // 토글 내 에피소드 목록 렌더링
+    function renderEpisodeList() {
+      const listEl = document.getElementById('episodeList');
+      const badgeEl = document.getElementById('episodeCountBadge');
+      badgeEl.textContent = episodes.length;
+
+      listEl.innerHTML = episodes.map((ep, idx) => {
+        const isActive = ep.id === activeEpisodeId;
+        const displayTitle = (ep.rpTitle || '').trim() || `제목 없는 역극 #${idx + 1}`;
+        const displayMeta = (ep.rpMeta || '').trim() || '메타 정보 없음';
+
+        return `
+          <div onclick="selectEpisode('${ep.id}')" class="group/item flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition ${
+            isActive
+              ? 'bg-stone-800 text-white border-stone-800 shadow-xs'
+              : 'bg-white hover:bg-stone-50 text-gray-800 border-gray-200'
+          }">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-bold truncate">${escapeHtml(displayTitle)}</div>
+              <div class="text-[11px] truncate mt-0.5 ${isActive ? 'text-stone-300' : 'text-gray-400'}">${escapeHtml(displayMeta)}</div>
+            </div>
+            <button onclick="deleteEpisode(event, '${ep.id}')" class="px-2 py-1 text-xs rounded-lg transition shrink-0 ${
+              isActive
+                ? 'text-stone-300 hover:text-white hover:bg-stone-700'
+                : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
+            }" title="이 역극 삭제">
+              삭제
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectEpisode(id) {
+      if (id === activeEpisodeId) return;
+      loadEpisodeToForm(id);
+    }
+
+    function createNewEpisode() {
+      const currentEp = episodes.find(item => item.id === activeEpisodeId);
+      // 현재 사용 중인 캐릭터 이름/인장/테마는 편의를 위해 이어받고 제목·메타·대사만 새로 시작
+      const nextNum = episodes.length + 1;
+      const newEp = createDefaultEpisode({
+        rpTitle: `새 역극 에피소드 #${nextNum}`,
+        rpMeta: '',
+        nameA: currentEp ? currentEp.nameA : '캐릭터 A',
+        nameB: currentEp ? currentEp.nameB : '캐릭터 B',
+        urlA: currentEp ? currentEp.urlA : '',
+        urlB: currentEp ? currentEp.urlB : '',
+        avatarA: currentEp ? currentEp.avatarA : '',
+        avatarB: currentEp ? currentEp.avatarB : '',
+        bgColor: currentEp ? currentEp.bgColor : '#f6f3eb',
+        bubbleColor: currentEp ? currentEp.bubbleColor : '#ffffff',
+        textColor: currentEp ? currentEp.textColor : '#2d2a26',
+        fontStyle: currentEp ? currentEp.fontStyle : 'sans',
+        showNameTag: currentEp ? currentEp.showNameTag : true,
+        logInput: ''
+      });
+
+      episodes.unshift(newEp);
+      saveToStorage();
+      loadEpisodeToForm(newEp.id);
+      showToast('새 역극 페이지가 추가되었습니다.');
+    }
+
+    function deleteEpisode(event, id) {
+      event.stopPropagation();
+      if (episodes.length <= 1) {
+        showToast('최소 1개의 역극은 남아 있어야 합니다. 내용 비우기를 이용해 주세요.', '⚠️');
+        return;
+      }
+
+      episodes = episodes.filter(ep => ep.id !== id);
+      if (activeEpisodeId === id) {
+        activeEpisodeId = episodes[0].id;
+      }
+      saveToStorage();
+      loadEpisodeToForm(activeEpisodeId);
+      showToast('역극이 목록에서 삭제되었습니다.');
+    }
+
+    // 전체 아카이브 JSON 백업 & 복원
+    function exportAllBackup() {
+      const dataStr = JSON.stringify(episodes, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `rp_archive_backup_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('전체 역극 목록 백업 파일이 저장되었습니다.');
+    }
+
+    function importAllBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported) || imported.length === 0) {
+            throw new Error('올바른 백업 파일 형식이 아닙니다.');
+          }
+          episodes = imported;
+          activeEpisodeId = episodes[0].id;
+          saveToStorage();
+          loadEpisodeToForm(activeEpisodeId);
+          showToast(`${episodes.length}개의 역극 목록을 불러왔습니다.`);
+        } catch (err) {
+          showToast('백업 파일을 읽는 데 실패했습니다.', '⚠️');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function handleFormChange() {
+      syncFormToActiveEpisode();
+      renderPreview();
+    }
+
+    // 로컬 이미지 업로드 처리 (Base64 변환)
+    function handleFileUpload(event, target) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        if (target === 'A') {
+          avatarA = e.target.result;
+          document.getElementById('urlA').value = '(로컬 이미지 업로드됨)';
+        } else {
+          avatarB = e.target.result;
+          document.getElementById('urlB').value = '(로컬 이미지 업로드됨)';
+        }
+        handleFormChange();
+        showToast(`캐릭터 ${target}의 인장이 업로드되었습니다.`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // URL 직접 입력 처리
+    function handleUrlInput(target) {
+      const val = document.getElementById(target === 'A' ? 'urlA' : 'urlB').value.trim();
+      if (val === '(로컬 이미지 업로드됨)') return;
+      if (target === 'A') avatarA = val;
+      else avatarB = val;
+      handleFormChange();
+    }
+
+    // 작은 썸네일 미리보기 업데이트
+    function updateThumbnails() {
+      const nameA = document.getElementById('nameA').value.trim() || 'A';
+      const nameB = document.getElementById('nameB').value.trim() || 'B';
+      const thumbA = document.getElementById('thumbA');
+      const thumbB = document.getElementById('thumbB');
+
+      if (avatarA) {
+        thumbA.innerHTML = `<img src="${avatarA}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${escapeHtml(nameA[0])}'">`;
+      } else {
+        thumbA.textContent = nameA[0] || 'A';
+      }
+
+      if (avatarB) {
+        thumbB.innerHTML = `<img src="${avatarB}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${escapeHtml(nameB[0])}'">`;
+      } else {
+        thumbB.textContent = nameB[0] || 'B';
+      }
+    }
+
+    // A와 B 캐릭터 좌우 반전
+    function swapCharacters() {
+      const nameAEl = document.getElementById('nameA');
+      const nameBEl = document.getElementById('nameB');
+      const urlAEl = document.getElementById('urlA');
+      const urlBEl = document.getElementById('urlB');
+
+      [nameAEl.value, nameBEl.value] = [nameBEl.value, nameAEl.value];
+      [urlAEl.value, urlBEl.value] = [urlBEl.value, urlAEl.value];
+      [avatarA, avatarB] = [avatarB, avatarA];
+
+      handleFormChange();
+      showToast('캐릭터 A와 B의 위치가 반전되었습니다.');
+    }
+
+    // 빠른 입력 툴바 버튼
+    function insertPrefix(prefix) {
+      const textarea = document.getElementById('logInput');
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const text = textarea.value;
+      const before = text.substring(0, start);
+      const after = text.substring(end);
+      const needNewline = before.length > 0 && !before.endsWith('
+') ? '
+' : '';
+      
+      textarea.value = before + needNewline + prefix + after;
+      textarea.focus();
+      const cursorPos = (before + needNewline + prefix).length;
+      textarea.setSelectionRange(cursorPos, cursorPos);
+      handleFormChange();
+    }
+
+    function clearLog() {
+      document.getElementById('logInput').value = '';
+      handleFormChange();
+      showToast('입력창을 비웠습니다.');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 역극 텍스트 파싱 로직
+    function parseRpLog(rawText, nameA, nameB) {
+      const lines = rawText.split('
+');
+      const blocks = [];
+
+      const escA = nameA.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+      const escB = nameB.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+
+      const regexA = new RegExp(`^(?:A|a|${escA})\s*[:：]\s*(.*)$`);
+      const regexB = new RegExp(`^(?:B|b|${escB})\s*[:：]\s*(.*)$`);
+      const regexNarr = /^(?:지문|서술|나레이션|narration)\s*[:：]\s*(.*)$/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) {
+          if (blocks.length > 0 && blocks[blocks.length - 1].type !== 'break') {
+            blocks.push({ type: 'break' });
+          }
+          continue;
+        }
+
+        let matchA = line.match(regexA);
+        let matchB = line.match(regexB);
+        let matchNarr = line.match(regexNarr);
+
+        if (matchA) {
+          const content = matchA[1].trim();
+          if (blocks.length > 0 && blocks[blocks.length - 1].type === 'A') {
+            blocks[blocks.length - 1].lines.push(content);
+          } else {
+            blocks.push({ type: 'A', lines: [content] });
+          }
+        } else if (matchB) {
+          const content = matchB[1].trim();
+          if (blocks.length > 0 && blocks[blocks.length - 1].type === 'B') {
+            blocks[blocks.length - 1].lines.push(content);
+          } else {
+            blocks.push({ type: 'B', lines: [content] });
+          }
+        } else if (matchNarr) {
+          const content = matchNarr[1].trim();
+          if (blocks.length > 0 && blocks[blocks.length - 1].type === 'NARR') {
+            blocks[blocks.length - 1].lines.push(content);
+          } else {
+            blocks.push({ type: 'NARR', lines: [content] });
+          }
+        } else {
+          if (line.startsWith('(') && line.endsWith(')')) {
+            const stripped = line.slice(1, -1).trim();
+            blocks.push({ type: 'NARR', lines: [stripped] });
+          } else if (blocks.length > 0 && (blocks[blocks.length - 1].type === 'A' || blocks[blocks.length - 1].type === 'B')) {
+            blocks[blocks.length - 1].lines.push(line);
+          } else if (blocks.length > 0 && blocks[blocks.length - 1].type === 'NARR') {
+            blocks[blocks.length - 1].lines.push(line);
+          } else {
+            blocks.push({ type: 'NARR', lines: [line] });
+          }
+        }
+      }
+
+      return blocks.filter(b => b.type !== 'break');
+    }
+
+    // 실시간 미리보기 렌더링
+    function renderPreview() {
+      updateThumbnails();
+
+      const rawText = document.getElementById('logInput').value;
+      const nameA = document.getElementById('nameA').value.trim() || '캐릭터 A';
+      const nameB = document.getElementById('nameB').value.trim() || '캐릭터 B';
+      const bgColor = document.getElementById('bgColor').value;
+      const bubbleColor = document.getElementById('bubbleColor').value;
+      const textColor = document.getElementById('textColor').value;
+      const fontStyle = document.getElementById('fontStyle').value;
+      const showHeader = document.getElementById('showHeader').checked;
+      const showNameTag = document.getElementById('showNameTag').checked;
+      const rpTitle = document.getElementById('rpTitle').value.trim();
+      const rpMeta = document.getElementById('rpMeta').value.trim();
+
+      const wrapper = document.getElementById('previewWrapper');
+      const container = document.getElementById('previewContent');
+
+      wrapper.style.backgroundColor = bgColor;
+      wrapper.style.setProperty('--bubble-bg', bubbleColor);
+
+      if (fontStyle === 'serif') {
+        wrapper.classList.add('font-serif-kr');
+      } else {
+        wrapper.classList.remove('font-serif-kr');
+      }
+
+      const blocks = parseRpLog(rawText, nameA, nameB);
+      let html = '';
+
+      if (showHeader && (rpTitle || rpMeta)) {
+        html += `
+          <div class="text-center pb-5 mb-2 border-b border-black/10">
+            ${rpTitle ? `<h2 class="text-xl sm:text-2xl font-bold tracking-tight mb-1.5" style="color: ${textColor};">${escapeHtml(rpTitle)}</h2>` : ''}
+            ${rpMeta ? `<p class="text-xs sm:text-sm opacity-65" style="color: ${textColor};">${escapeHtml(rpMeta)}</p>` : ''}
+          </div>
+        `;
+      }
+
+      if (blocks.length === 0) {
+        html += `
+          <div class="py-20 text-center opacity-50 text-sm" style="color: ${textColor};">
+            왼쪽 입력창에 역극 대사를 입력하면 이곳에 말풍선이 생성됩니다.
+          </div>
+        `;
+      } else {
+        blocks.forEach(block => {
+          const joinedText = block.lines.map(l => escapeHtml(l)).join('<br>');
+
+          if (block.type === 'A') {
+            const avatarHtml = avatarA
+              ? `<img src="${avatarA}" alt="${escapeHtml(nameA)}" class="w-[60px] h-[60px] rounded-full object-cover shrink-0 shadow-xs bg-stone-300" crossorigin="anonymous">`
+              : `<div class="w-[60px] h-[60px] rounded-full bg-stone-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">${escapeHtml(nameA[0])}</div>`;
+
+            html += `
+              <div class="flex items-start justify-end gap-4">
+                <div class="flex flex-col items-end max-w-[76%] sm:max-w-[72%]">
+                  ${showNameTag ? `<span class="text-xs font-semibold mb-1 mr-1 opacity-70" style="color: ${textColor};">${escapeHtml(nameA)}</span>` : ''}
+                  <div class="bubble-right px-5 py-3.5 text-[15px] leading-relaxed break-words" style="background-color: ${bubbleColor}; color: ${textColor};">
+                    ${joinedText}
+                  </div>
+                </div>
+                ${avatarHtml}
+              </div>
+            `;
+          } else if (block.type === 'B') {
+            const avatarHtml = avatarB
+              ? `<img src="${avatarB}" alt="${escapeHtml(nameB)}" class="w-[60px] h-[60px] rounded-full object-cover shrink-0 shadow-xs bg-stone-300" crossorigin="anonymous">`
+              : `<div class="w-[60px] h-[60px] rounded-full bg-stone-500 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">${escapeHtml(nameB[0])}</div>`;
+
+            html += `
+              <div class="flex items-start justify-start gap-4">
+                ${avatarHtml}
+                <div class="flex flex-col items-start max-w-[76%] sm:max-w-[72%]">
+                  ${showNameTag ? `<span class="text-xs font-semibold mb-1 ml-1 opacity-70" style="color: ${textColor};">${escapeHtml(nameB)}</span>` : ''}
+                  <div class="bubble-left px-5 py-3.5 text-[15px] leading-relaxed break-words" style="background-color: ${bubbleColor}; color: ${textColor};">
+                    ${joinedText}
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (block.type === 'NARR') {
+            html += `
+              <div class="my-1.5 px-5 py-3 rounded-xl bg-black/[0.035] border border-black/[0.05] text-center text-sm leading-relaxed opacity-85" style="color: ${textColor};">
+                ${joinedText}
+              </div>
+            `;
+          }
+        });
+      }
+
+      container.innerHTML = html;
+    }
+
+    // PNG 이미지로 저장
+    async function downloadPngImage() {
+      const btn = document.getElementById('pngBtn');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳ 이미지 생성 중...</span>';
+      btn.disabled = true;
+
+      try {
+        const wrapper = document.getElementById('previewWrapper');
+        const prevMaxHeight = wrapper.style.maxHeight;
+        const prevOverflow = wrapper.style.overflowY;
+        wrapper.style.maxHeight = 'none';
+        wrapper.style.overflowY = 'visible';
+
+        const canvas = await html2canvas(wrapper, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: document.getElementById('bgColor').value
+        });
+
+        wrapper.style.maxHeight = prevMaxHeight;
+        wrapper.style.overflowY = prevOverflow;
+
+        const title = document.getElementById('rpTitle').value.trim() || 'rp_archive';
+        const safeFilename = title.replace(/[^a-zA-Z0-9가-힣_-]/g, '_') + '.png';
+
+        const link = document.createElement('a');
+        link.download = safeFilename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('고화질 PNG 이미지로 저장되었습니다!');
+      } catch (error) {
+        console.error(error);
+        showToast('외부 이미지 URL 보안(CORS) 문제로 캡처에 실패했습니다. 내 PC 업로드를 사용해 보세요.', '⚠️');
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // 토스트 알림 표시
+    let toastTimer;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+
+      toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
